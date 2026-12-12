@@ -303,26 +303,60 @@
 
   /* ---------------- Exercise library ---------------- */
   function library(focus) {
-    const muscles = ['All', ...new Set(window.EXERCISES.map((e) => e.muscle))];
+    const F = window.Figure, stationOf = (e) => window.STATIONS.find((s) => s.id === e.station);
+    const diff = (e) => `<span class="diff ${esc((e.difficulty || '').toLowerCase())}">${esc(e.difficulty || '')}</span>`;
+    const focusEx = focus && window.exerciseById(focus);
+    if (focusEx) return exerciseDetail(focusEx);
+    const cats = window.EXERCISE_CATEGORIES || [...new Set(window.EXERCISES.map((e) => e.muscle))];
+    const order = (e) => { const i = cats.indexOf(e.muscle); return i < 0 ? 99 : i; };
+    const all = window.EXERCISES.slice().sort((a, b) => order(a) - order(b));
+    const muscles = ['All', ...cats.filter((c) => all.some((e) => e.muscle === c))];
     let filter = 'All', q = '';
     main.innerHTML = `
-      <header class="page-head"><div><h1>Exercise library</h1><p class="muted">Animated demos, form cues and video tutorials.</p></div></header>
-      <div class="row"><input id="lib-q" class="grow" placeholder="Search exercises"></div>
+      <header class="page-head"><div><h1>Exercise library</h1><p class="muted">${all.length} exercises with animated demos, muscle maps, form cues and video tutorials. Tap one for the full guide.</p></div></header>
+      <div class="row"><input id="lib-q" class="grow" placeholder="Search exercises, muscles or equipment"></div>
       <div class="chips" id="lib-chips">${muscles.map((m) => `<button class="chip ${m === 'All' ? 'on' : ''}" data-m="${esc(m)}">${esc(m)}</button>`).join('')}</div>
       <div class="lib-grid" id="lib"></div>`;
+    const hay = (e) => [e.name, e.muscle, e.equipment, ...(e.primary || []), ...(e.secondary || [])].join(' ').toLowerCase();
     const draw = () => {
-      const list = window.EXERCISES.filter((e) => (filter === 'All' || e.muscle === filter) && e.name.toLowerCase().includes(q));
+      const list = all.filter((e) => (filter === 'All' || e.muscle === filter) && hay(e).includes(q));
       $('#lib').innerHTML = list.map((e) => `
-        <article class="card ex-card" id="ex-${e.id}"><svg class="figure" data-fig="${e.id}"></svg>
-          <div><h2>${esc(e.name)}</h2><p class="muted small">${esc(e.muscle)} · ${esc(e.equipment)} · <a href="#gym/${e.station}">${esc(window.STATIONS.find((s) => s.id === e.station).name)}</a></p>
-          <ul class="cues">${e.cues.map((c) => `<li>${esc(c)}</li>`).join('')}</ul>
-          <a class="btn yt" href="${e.video}" target="_blank" rel="noopener">▶ Watch on YouTube</a></div></article>`).join('');
-      $$('#lib svg[data-fig]').forEach((s, i) => window.Figure.mount(s, s.dataset.fig, { offset: i * 150 }));
+        <article class="card ex-card" id="ex-${e.id}">
+          <div class="ex-figs"><a href="#library/${e.id}" aria-label="${esc(e.name)} details"><svg class="figure" data-fig="${e.id}"></svg></a>${F.muscleMap(e, { small: true, labels: false })}</div>
+          <div><h2><a href="#library/${e.id}">${esc(e.name)}</a></h2><p class="muted small">${esc(e.muscle)} · ${esc(e.equipment)} · <a href="#gym/${e.station}">${esc(stationOf(e).name)}</a> ${diff(e)}</p>
+          <ul class="cues">${e.cues.slice(0, 3).map((c) => `<li>${esc(c)}</li>`).join('')}</ul>
+          <div class="ex-actions"><a class="btn" href="#library/${e.id}">Demo & guide</a><a class="btn yt" href="${e.video}" target="_blank" rel="noopener">▶ YouTube</a></div></div></article>`).join('') || '<p class="muted">No exercises match.</p>';
+      $$('#lib svg[data-fig]').forEach((s, i) => F.mount(s, s.dataset.fig, { offset: i * 150 }));
     };
     draw();
     $('#lib-q').oninput = (e) => { q = e.target.value.toLowerCase(); draw(); };
     $('#lib-chips').onclick = (e) => { const b = e.target.closest('[data-m]'); if (!b) return; filter = b.dataset.m; $$('#lib-chips .chip').forEach((c) => c.classList.toggle('on', c === b)); draw(); };
-    if (focus) { const el = $('#ex-' + focus); if (el) { el.classList.add('flash'); el.scrollIntoView({ block: 'center' }); } }
+
+    function exerciseDetail(e) {
+      const st = stationOf(e), name = (k) => esc(F.muscleName(k));
+      const alts = (e.alternatives || []).map((id) => window.exerciseById(id)).filter(Boolean);
+      main.innerHTML = `
+        <div class="ex-detail">
+          <div class="crumbs"><a href="#library">← Exercise library</a></div>
+          <header class="ex-head"><h1>${esc(e.name)}</h1>
+            <div class="ex-meta">${diff(e)}<span class="badge">${esc(e.muscle)}</span><span class="badge">${esc(e.equipment)}</span><a class="badge" href="#gym/${e.station}">${st.icon} ${esc(st.name)}</a></div></header>
+          <div class="ex-grid">
+            <section class="card"><div id="ex-player"></div>
+              <div class="fact-row"><a class="btn yt" href="${e.video}" target="_blank" rel="noopener">▶ Watch on YouTube</a><a class="btn" href="#gym/${e.station}">Train it at the ${esc(st.name)}</a></div></section>
+            <div class="ex-side">
+              <section class="card"><h2>Muscles worked</h2><div class="mm-wrap">${F.muscleMap(e)}
+                <div><b class="small">Primary</b><ul class="muscle-legend">${(e.primary || []).map((k) => `<li>${name(k)}</li>`).join('')}</ul>
+                ${(e.secondary || []).length ? `<b class="small mt" style="display:block">Secondary</b><ul class="muscle-legend">${e.secondary.map((k) => `<li class="s">${name(k)}</li>`).join('')}</ul>` : ''}</div></div></section>
+              <section class="card"><h2>Form cues</h2><ul class="cues">${e.cues.map((c) => `<li>${esc(c)}</li>`).join('')}</ul></section>
+              <section class="card"><h2>Common mistakes</h2><ul class="mistakes">${(e.mistakes || []).map((c) => `<li>${esc(c)}</li>`).join('')}</ul></section>
+            </div>
+          </div>
+          ${alts.length ? `<section class="card mt"><h2>Alternatives</h2><div class="alt-list">${alts.map((a) => `<a href="#library/${a.id}"><svg class="figure" data-fig="${a.id}"></svg><span>${esc(a.name)}</span></a>`).join('')}</div></section>` : ''}
+        </div>`;
+      F.player($('#ex-player'), e.id);
+      $$('.alt-list svg[data-fig]').forEach((s, i) => F.mount(s, s.dataset.fig, { offset: i * 300 }));
+      window.scrollTo(0, 0);
+    }
   }
 
   /* ---------------- Gym ---------------- */
@@ -342,14 +376,15 @@
   function openStation(id, exId) {
     const st = window.STATIONS.find((s) => s.id === id);
     const list = window.EXERCISES.filter((e) => e.station === id);
-    const ex = window.exerciseById(exId) || list[0];
+    const ex = window.exerciseById(exId) || window.exerciseById(st.demo) || list[0];
     const w = S.s.workouts.find((x) => x.id === sessionId());
     const done = w ? (w.exercises.find((e) => e.id === ex.id) || { sets: [] }).sets : [];
     const panel = $('#gym-panel');
     panel.innerHTML = `
       <div class="panel-head"><h2>${st.icon} ${esc(st.name)}</h2><button class="x" id="p-close" aria-label="Close">×</button></div>
       <div class="chips">${list.map((e) => `<button class="chip ${e.id === ex.id ? 'on' : ''}" data-ex="${e.id}">${esc(e.name)}</button>`).join('')}</div>
-      <svg class="figure big" id="p-fig"></svg>
+      <div id="p-fig"></div>
+      <div class="mm-inline">${window.Figure.muscleMap(ex, { small: true, labels: false })}<div class="small"><b>${(ex.primary || []).map((k) => esc(window.Figure.muscleName(k))).join(', ')}</b>${(ex.secondary || []).length ? `<br><span class="muted">${ex.secondary.map((k) => esc(window.Figure.muscleName(k))).join(', ')}</span>` : ''}<br><a href="#library/${ex.id}">Full guide & common mistakes →</a></div></div>
       <ul class="cues">${ex.cues.map((c) => `<li>${esc(c)}</li>`).join('')}</ul>
       <a class="btn yt" href="${ex.video}" target="_blank" rel="noopener">▶ Watch ${esc(ex.name)} on YouTube</a>
       <h3 class="mt">Log a set</h3>
@@ -357,7 +392,7 @@
         <input type="number" id="p-wt" placeholder="${S.s.goals.unit}" min="0" step="0.5" value="${done.length ? done[done.length - 1].weight : ''}"><button class="btn primary" id="p-log">Log set</button></div>
       ${done.length ? `<p class="small">Today: ${done.map((s, i) => `<span class="set-pill">${i + 1}: ${s.reps}×${s.weight || 'BW'}</span>`).join(' ')}</p>` : ''}
       ${gymSessionSummary()}`;
-    window.Figure.mount($('#p-fig'), ex.id);
+    window.Figure.player($('#p-fig'), ex.id, { compact: true });
     panel.onclick = (e) => {
       const b = e.target.closest('button'); if (!b) return;
       if (b.dataset.ex) openStation(id, b.dataset.ex);

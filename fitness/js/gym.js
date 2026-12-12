@@ -5,7 +5,8 @@
   const LAYOUT = {
     rack: [50, 70, 180, 150], bench: [280, 70, 180, 150], platform: [510, 70, 180, 150], pullup: [740, 70, 210, 150],
     dumbbells: [50, 290, 150, 170], cable: [800, 290, 150, 170],
-    kettlebells: [260, 470, 160, 140], mats: [470, 470, 250, 140], treadmill: [770, 490, 180, 120]
+    kettlebells: [260, 470, 160, 140], mats: [470, 470, 250, 140], treadmill: [770, 490, 180, 120],
+    stretch: [540, 282, 170, 136]
   };
   let root, avatar, keys = {}, target = null, near = null, raf = null, onUse = null, lastT = 0;
   const pos = { x: 480, y: 360, dir: 0 };
@@ -44,7 +45,8 @@
       el('text', { x: x + w / 2, y: y + h - 8, 'text-anchor': 'middle', class: 'station-label' }, g).textContent = st.icon + ' ' + st.name;
       const ex = window.EXERCISES.filter((e) => e.station === st.id);
       const fig = el('svg', { x: x + 8, y: y + 6, width: w - 16, height: h - 36, preserveAspectRatio: 'xMidYMax meet' }, g);
-      if (ex[0]) window.Figure.mount(fig, ex[0].id, { offset: -i * 137 });
+      const demo = window.exerciseById(st.demo) || ex[0];
+      if (demo) window.Figure.mount(fig, demo.id, { offset: -i * 137, fit: (w - 16) / (h - 36) });
       g.addEventListener('click', (e) => { e.stopPropagation(); goTo(st.id); });
       g.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onUse && onUse(st.id); } });
     });
