@@ -430,17 +430,41 @@
     S.save();
   }
 
-  /* ---------------- Router ---------------- */
+  /* ---------------- Router / plug-in registry ----------------
+     Feature modules (loaded after this file) can add or replace views:
+       App.register('name', renderFn, { label, icon, order })   // renderFn(arg) draws into #view
+     and reuse helpers from App.h. boot.js calls App.start(). */
+  const NAV = [
+    ['dashboard', 'Today', '📊', 10], ['workouts', 'Workouts', '🏋️', 20], ['nutrition', 'Food', '🥗', 30],
+    ['health', 'Health', '❤️', 40], ['library', 'Exercises', '📚', 50], ['gym', 'Gym', '🏟️', 60], ['settings', 'Settings', '⚙️', 99]
+  ];
   const VIEWS = { dashboard, workouts, nutrition, health, library, gym, settings };
+  const navItems = {};
+  NAV.forEach(([id, label, icon, order]) => { navItems[id] = { id, label, icon, order }; });
+  function renderNav() {
+    const nav = $('.nav');
+    nav.innerHTML = '<div class="brand">Fit<span>Track</span></div>' + Object.values(navItems).sort((a, b) => a.order - b.order)
+      .map((n) => `<a href="#${n.id}"><span>${n.icon}</span>${esc(n.label)}</a>`).join('');
+  }
   function route() {
     const [name, arg] = (location.hash.slice(1) || 'dashboard').split('/');
     const view = VIEWS[name] ? name : 'dashboard';
-    main.onclick = null;
+    main.onclick = null; main.oninput = null; main.onchange = null;
     $$('.nav a').forEach((a) => a.classList.toggle('active', a.getAttribute('href') === '#' + view));
+    window.dispatchEvent(new CustomEvent('app:leave'));
     VIEWS[view](arg);
     if (!arg) window.scrollTo(0, 0);
   }
-  if (window.Importers.Whoop.captureTokens()) setTimeout(() => toast('Whoop connected — tap Sync'), 300);
-  window.addEventListener('hashchange', route);
-  route();
+  window.App = {
+    register(name, fn, nav) { VIEWS[name] = fn; if (nav) navItems[name] = { id: name, order: 70, icon: '•', label: name, ...(navItems[name] || {}), ...nav }; },
+    view: (name) => VIEWS[name],
+    route,
+    start() {
+      renderNav();
+      if (window.Importers.Whoop.captureTokens()) setTimeout(() => toast('Whoop connected — tap Sync'), 300);
+      window.addEventListener('hashchange', route);
+      route();
+    },
+    h: { $, $$, main, toast, bar, tile, totals, mealsOn, weekWorkouts, sourceBadge, workoutList, groupedOptions, loadDemo, TEMPLATES }
+  };
 })();

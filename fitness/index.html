@@ -8,18 +8,13 @@
   <title>FitTrack — Personal Fitness Tracker</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏋️</text></svg>">
   <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/figures.css">
+  <link rel="stylesheet" href="css/training.css">
+  <link rel="stylesheet" href="css/body.css">
+  <link rel="stylesheet" href="css/insights.css">
 </head>
 <body>
-  <nav class="nav" aria-label="Main">
-    <div class="brand">Fit<span>Track</span></div>
-    <a href="#dashboard"><span>📊</span>Today</a>
-    <a href="#workouts"><span>🏋️</span>Workouts</a>
-    <a href="#nutrition"><span>🥗</span>Food</a>
-    <a href="#health"><span>❤️</span>Health</a>
-    <a href="#library"><span>📚</span>Exercises</a>
-    <a href="#gym"><span>🏟️</span>Gym</a>
-    <a href="#settings"><span>⚙️</span>Settings</a>
-  </nav>
+  <nav class="nav" aria-label="Main"></nav>
   <main id="view"></main>
   <script src="js/store.js"></script>
   <script src="js/exercises.js"></script>
@@ -29,5 +24,10 @@
   <script src="js/importers.js"></script>
   <script src="js/gym.js"></script>
   <script src="js/app.js"></script>
+  <!-- feature modules: each may App.register() views -->
+  <script src="js/training.js"></script>
+  <script src="js/body.js"></script>
+  <script src="js/insights.js"></script>
+  <script src="js/boot.js"></script>
 </body>
 </html>
